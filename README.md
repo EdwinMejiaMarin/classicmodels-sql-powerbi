@@ -1,82 +1,124 @@
-# Análisis de ventas de Classic Models con SQL y Power BI
+# Classic Models Sales Analysis with SQL & Power BI
 
-Proyecto de análisis de datos de punta a punta sobre la base de datos de ejemplo **Classic Models** (una distribuidora de modelos a escala): exploración y limpieza con **MySQL**, y presentación de los hallazgos en un dashboard de **Power BI**.
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
+![Power BI](https://img.shields.io/badge/Power%20BI-Dashboard-F2C811?logo=powerbi&logoColor=black)
+![SQL](https://img.shields.io/badge/SQL-JOINs%20%C2%B7%20CTEs%20%C2%B7%20Window%20Functions-336791)
 
+![Classic Models dashboard summary](images/dashboard-resumen.png)
 
-![Dashboard](images/dashboard-resumen.png)
+End-to-end analysis of the **Classic Models** sample database (a scale-model distributor): exploration and cleaning in **MySQL**, followed by an interactive **Power BI** dashboard. The project covers revenue **$9.60M** across 326 orders, product lines, customer concentration, seasonality, delivery performance and data-quality issues.
 
-## Objetivo
+---
 
-Responder preguntas de negocio sobre ingresos, clientes, productos y operación, y comunicar los resultados de forma clara.
+## Business problem & KPIs
 
-## Herramientas
+The distributor wants a clear view of where revenue comes from, who its best customers are, how seasonal demand behaves and whether operations deliver on time.
 
-- **MySQL / MySQL Workbench:** exploración, limpieza y análisis (JOINs, subconsultas, CTEs, window functions).
-- **Power BI:** modelo de datos, medidas DAX y dashboard interactivo.
-
-## Los datos
-
-Base de datos de ejemplo **Classic Models** (8 tablas: clientes, pedidos, detalle de pedidos, productos, líneas de producto, pagos, empleados y oficinas).
-
-Cómo reproducirlo:
-
-1. Descarga el script de la base de datos desde [mysqltutorial.org](https://www.mysqltutorial.org/) (sección *MySQL Sample Database*).
-2. Ejecútalo en MySQL Workbench (*File → Run SQL Script*).
-3. Ejecuta `ClassicModels/Consultas_ClassicModels.sql` para ver las consultas del análisis.
-
-> El script de la base de datos no se incluye en este repositorio; se enlaza a su fuente original.
-
-## Calidad de datos
-
-Al agrupar clientes por país, **Noruega aparecía duplicada**. La causa: algunos registros tenían espacios sobrantes al final del texto (`"Norway  "` tiene 8 caracteres frente a 6 de `"Norway"`), por lo que SQL los trataba como países distintos.
-
-- **En SQL:** se corrigió con `TRIM(country)` en las consultas que agrupan por país.
-- **En Power BI:** se aplicó *Trim* en Power Query antes de cargar los datos.
-
-## Preguntas de negocio y hallazgos
-
-| Pregunta | Hallazgo |
+| KPI | Why it matters |
 |---|---|
-| ¿Qué líneas de producto generan más ingresos? | Classic Cars aporta ~40% de los ingresos (3.85M de 9.60M). Con Vintage Cars (18.7%) y Motorcycles (11.7%) suman ~70.5%. Trains es la más pequeña (~2%). |
-| ¿Qué tan concentrados están los ingresos en los clientes? | Euro+ Shopping Channel aporta 8.55% y Mini Gifts Distributors 6.16%. Los 10 mejores clientes suman ~27.9%. |
-| ¿Hay clientes que nunca han comprado? | Sí: 24 de 122 clientes (~20%) no tienen ningún pedido. |
-| ¿Cómo evolucionan las ventas en el tiempo? | Los pagos crecieron ~32.7% de 2003 a 2004 y hay una fuerte estacionalidad: noviembre y diciembre concentran ~47% de los pagos de 2003 y ~39% de 2004. |
-| ¿Se cumplen las fechas de entrega? | Solo 1 de 312 pedidos enviados llegó tarde (0.32%): el pedido 10165, con 56 días de retraso. |
-| ¿Cuáles son los productos más vendidos por línea? | La 1992 Ferrari 360 Spider red lidera el catálogo con 1,808 unidades. |
-| ¿Cada cuánto vuelven a comprar los clientes? | En promedio cada ~211 días (mediana 224). Los clientes más grandes compran mucho más seguido: Euro+ cada ~34 días y Mini Gifts cada ~50. |
-| ¿Qué carga tiene cada representante de ventas? | Cada representante atiende entre 5 y 10 clientes. 22 de los 122 clientes no tienen representante asignado. |
+| Revenue, orders, active customers | Business size and customer activity |
+| Revenue by product line | Portfolio focus and inventory planning |
+| Customer concentration (top 10 share) | Account risk and key-account management |
+| Payment seasonality | Cash flow and Q4 inventory planning |
+| Days between orders | Repurchase cadence and churn risk |
+| Late deliveries | Service-level performance |
 
-Las consultas completas, comentadas por pregunta, están en [`ClassicModels/Consultas_ClassicModels.sql`](ClassicModels/Consultas_ClassicModels.sql).
+**Data:** the 8-table Classic Models sample database (customers, orders, orderdetails, products, productlines, payments, employees, offices). The database script is **not included**; it is linked from its original source below.
 
-## Dashboard
+---
 
-<!-- Agrega aquí tus capturas de cada página -->
-![Resumen](images/dashboard-resumen.png)
+## Results at a glance
 
-El dashboard incluye tarjetas de resumen (ingresos, pedidos, clientes activos, ticket promedio, costo y margen), la evolución mensual de ingresos y los ingresos por línea de producto.
+| Metric | Value |
+|---|---:|
+| Dashboard revenue | **$9.60M** |
+| Orders / active customers | **326 / 98** (of 122 total customers) |
+| Customers without orders | **24 (~20%)** |
+| Top 3 product lines | **~70.5%** of revenue |
+| Classic Cars line | **~40%** ($3.85M) |
+| Top customer (Euro+ Shopping Channel) | **8.55%** of revenue |
+| Top 10 customers | **27.9%** of revenue |
+| Payments growth 2003 → 2004 | **+32.7%** |
+| Nov–Dec share of payments | **~47%** (2003) and **~39%** (2004) |
+| Late deliveries | **1 of 312 shipped orders (0.32%)** — order 10165, 56 days late |
+| Average days between customer orders | **~211 days** (median 224) |
 
-Los totales del dashboard se validaron contra los resultados de SQL: ingresos de 9.60M, 326 pedidos y 98 clientes activos.
+---
 
-## Limitaciones y notas
+## Findings & recommendations
 
-- **Pagos vs. pedidos:** el análisis de tendencia en SQL usa la tabla de pagos (8.85M), y los ingresos del dashboard se calculan sobre pedidos (9.60M). La diferencia puede deberse a pedidos cancelados, retenidos o aún sin pagar.
-- **Mes incompleto:** el último mes de datos (junio de 2005) está incompleto, por lo que su caída no refleja una baja real.
-- **Límite de crédito:** la comparación contra el límite de crédito usa el total histórico comprado, no el saldo pendiente, así que no equivale a "clientes en mora".
-- **Entregas tardías:** al ser un único caso, podría tratarse de una anomalía en los datos.
-- **Estados de pedido:** los totales incluyen pedidos de todos los estados (también cancelados y en espera).
+### Revenue and product mix
 
-## Estructura del repositorio
+- **Classic Cars ≈ 40%** of revenue; **Vintage Cars 18.7%** and **Motorcycles 11.7%** bring the top three to **~70.5%**. **Trains** is the smallest line at **~2%**.
+- **Recommendation:** protect stock and margin on the top three lines; review the Trains range for rationalisation or targeted niche marketing.
 
-```
-├── README.md
-├── sql/
-│   └── classicmodels_consultas.sql
+### Customers and accounts
+
+- **Euro+ Shopping Channel (8.55%)** and **Mini Gifts Distributors (6.16%)** are the largest accounts; the **top 10 generate 27.9%** of revenue.
+- **24 of 122 customers (~20%) have never ordered**, and **22 customers have no assigned sales representative**. Each rep currently handles 5–10 accounts.
+- **Customers come back every ~211 days** on average (median 224); the largest accounts buy far more often: **Euro+ every ~34 days**, **Mini Gifts every ~50 days**.
+- **Recommendation:** assign the 22 unassigned customers and run a win-back campaign for the 24 inactive accounts; build account plans and repurchase reminders for top accounts; replicate the top accounts' cadence (assortment/terms) for mid-tier customers.
+
+### Seasonality and operations
+
+- Payments grew **+32.7%** from 2003 to 2004, with strong seasonality: **November–December = ~47% of 2003 payments and ~39% of 2004**.
+- **1 of 312 shipped orders** arrived late (0.32%): order **10165**, **56 days late**. The single case may be a data anomaly, but it should be investigated.
+- **Recommendation:** plan inventory, cash and fulfillment capacity ahead of Q4; verify the late-delivery record; monitor on-time % monthly.
+
+### Data quality
+
+- Grouping customers by country showed **Norway twice**: some rows had trailing spaces (`"Norway  "` = 8 characters vs `"Norway"` = 6), so SQL treated them as different countries.
+- Fixed with **`TRIM(country)` in SQL** and **Trim in Power Query** before loading in Power BI.
+- **Recommendation:** add whitespace/integrity checks to the SQL or ETL pipeline.
+
+### Best-selling product
+
+- The **1992 Ferrari 360 Spider red** is the best-selling product by units (**1,808**), a useful hero item for merchandising and stock planning.
+
+---
+
+## SQL analysis
+
+[`ClassicModels/Consultas_ClassicModels.sql`](ClassicModels/Consultas_ClassicModels.sql) contains the commented queries by business question; results are saved in [`ClassicModels/Resultados_Consultas.txt`](ClassicModels/Resultados_Consultas.txt). Techniques include `JOIN`s across the 8 tables, subqueries, CTEs, window functions, `TRIM` for cleaning and date arithmetic for repurchase intervals.
+
+## Power BI dashboard
+
+The dashboard includes summary cards (revenue, orders, active customers, average ticket, cost, margin), monthly revenue trend and revenue by product line. Totals were validated against SQL: **$9.60M revenue, 326 orders and 98 active customers**.
+
+> The Power BI file is stored at `images/classicmodels.pbix` in this repository.
+
+---
+
+## Repository structure
+
+```text
+classicmodels-sql-powerbi/
+├── ClassicModels/
+│   ├── Consultas_ClassicModels.sql
+│   └── Resultados_Consultas.txt
 ├── images/
-│   └── (capturas del dashboard)
-└── dashboard/
-    └── classicmodels.pbix
+│   ├── classicmodels.pbix
+│   └── dashboard-resumen.png
+└── README.md
 ```
 
-## Autor
+## How to reproduce
 
-**Edwin Mejía** · [LinkedIn]((https://www.linkedin.com/in/edwin-andres-mejia-marin-6a3646368/)) · [edwinandresmejiamarin@gmail.com]· [edwin.mejia@utp.edu.co]
+1. Download the Classic Models database script from [mysqltutorial.org](https://www.mysqltutorial.org/) (*MySQL Sample Database*).
+2. Run it in MySQL Workbench (*File → Run SQL Script*).
+3. Execute `ClassicModels/Consultas_ClassicModels.sql` to reproduce the analysis.
+4. Open `images/classicmodels.pbix` in Power BI Desktop, point it to your MySQL instance and refresh.
+
+## Limitations & notes
+
+- **Payments vs orders:** the SQL trend analysis uses the **payments** table ($8.85M), while dashboard revenue is calculated from **orders** ($9.60M); the gap may come from cancelled, on-hold or unpaid orders.
+- **Incomplete last month:** June 2005 is incomplete, so its drop does not represent a real decline.
+- **Credit limit:** the comparison uses total historical purchases, not the outstanding balance, so it does not identify customers “in arrears”.
+- **Late deliveries:** a single case may be a data anomaly.
+- **Order statuses:** totals include orders in all statuses (including cancelled and on hold).
+- **Sample database:** results describe the Classic Models sample, not a live company; there is no marketing, inventory or customer-satisfaction data.
+- **Next steps:** reconcile payments vs orders by status, add product-line margin analysis, cohort/repurchase analysis and a Q4 demand forecast.
+
+## Author
+
+**Edwin Mejía** — [@EdwinMejiaMarin](https://github.com/EdwinMejiaMarin) · [LinkedIn](https://www.linkedin.com/in/edwin-andres-mejia-marin-6a3646368/) · edwinandresmejiamarin@gmail.com · edwin.mejia@utp.edu.co
