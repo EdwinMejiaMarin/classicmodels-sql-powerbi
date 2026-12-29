@@ -1,5 +1,7 @@
 # Classic Models Sales Analysis with SQL & Power BI
 
+**English** | [Espa?ol](README.es.md)
+
 ![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
 ![Power BI](https://img.shields.io/badge/Power%20BI-Dashboard-F2C811?logo=powerbi&logoColor=black)
 ![SQL](https://img.shields.io/badge/SQL-JOINs%20%C2%B7%20CTEs%20%C2%B7%20Window%20Functions-336791)
